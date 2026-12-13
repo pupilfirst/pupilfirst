@@ -52,8 +52,11 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Sendfile" # for Apache
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
-  # In production, store uploaded files on Amazon S3.
-  config.active_storage.service = :amazon
+  # Uploaded files go to the service named by ACTIVE_STORAGE_SERVICE (see
+  # config/storage.yml). Defaults to Amazon S3 so that existing deployments
+  # need no change.
+  config.active_storage.service =
+    (ENV["ACTIVE_STORAGE_SERVICE"].presence || "amazon").to_sym
 
   # Mount Action Cable outside main process or domain.
   # config.action_cable.mount_path = nil

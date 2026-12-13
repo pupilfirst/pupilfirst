@@ -6,13 +6,19 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
-# Use bin/rails credentials:edit to set the AWS secrets (as aws:access_key_id|secret_access_key)
+# AWS S3, or any S3-compatible server (MinIO, Garage, SeaweedFS, Ceph, DigitalOcean Spaces, Wasabi...)
+# when AWS_ENDPOINT is set. Other values come from the AWS_* environment variables (see config/settings.yml).
 amazon:
   service: S3
   access_key_id: <%= Settings.aws.access_key_id %>
   secret_access_key: <%= Settings.aws.secret_access_key %>
   bucket: <%= Settings.aws.bucket %>
   region: <%= Settings.aws.region %>
+<% if ENV["AWS_ENDPOINT"].present? %>
+  endpoint: <%= ENV["AWS_ENDPOINT"] %>
+  force_path_style: <%= ENV.fetch("AWS_FORCE_PATH_STYLE", "true") %>
+<% end %>
+
 # Remember not to checkin your GCS keyfile to a repository
 # google:
 #   service: GCS

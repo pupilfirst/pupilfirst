@@ -78,7 +78,17 @@ Make sure the SMTP server allows email from your configured sender address (`DEF
 
 Bounce and spam complaint reporting depends on the email provider. The existing webhook only handles events from Postmark.
 
-### File storage using AWS
+### File storage
+
+Uploaded files are stored on AWS S3 by default. You can also use any S3-compatible server, or the local disk of your server.
+
+```
+ACTIVE_STORAGE_SERVICE=amazon
+```
+
+The accepted values are `amazon` (default), which is used for both AWS S3 and S3-compatible servers, and `local`.
+
+#### AWS S3
 
 ```
 AWS_ACCESS_KEY_ID=access_key_id_from_aws
@@ -94,6 +104,38 @@ The following process is overly simplified, but is what you'll broadly need to d
 1. Create a new S3 bucket to store uploaded files.
 2. Set up an IAM user with read & write permissions on the bucket.
 3. Configure Pupilfirst to use the newly created bucket using the correct credentials. Refer `AWS_*` keys in `example.env`.
+
+#### S3-compatible storage
+
+To use a server that speaks the S3 API instead of AWS, such as [MinIO](https://min.io), [Garage](https://garagehq.deuxfleurs.fr), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Ceph](https://ceph.io), DigitalOcean Spaces or Wasabi, set the same four variables with the values from your server, and add its URL:
+
+```
+AWS_ACCESS_KEY_ID=your_access_key_id
+AWS_SECRET_ACCESS_KEY=your_secret_access_key
+AWS_REGION=us-east-1
+AWS_BUCKET=your_bucket_name
+AWS_ENDPOINT=https://storage.example.org
+AWS_FORCE_PATH_STYLE=true
+```
+
+1. Create a private bucket, and an access key with read & write permissions on it. The bucket does not need a public-read policy or CORS rules.
+2. Set `AWS_ENDPOINT` to the URL of the server. This URL must be reachable both from the LMS and from your users' browsers, because users are redirected to short-lived signed URLs on this server to download files.
+3. Set `AWS_REGION` to the region that your server is configured with; many self-hosted servers use `us-east-1`.
+4. `AWS_FORCE_PATH_STYLE` defaults to `true` when `AWS_ENDPOINT` is set. This requests files as `storage.example.org/bucket/file`, which is what most self-hosted servers expect. Set it to `false` if your provider requires the `bucket.storage.example.org/file` style.
+
+The `CLOUDFRONT_*` variables should be left unset with this option. If you are moving an existing installation from AWS S3, copy the contents of the bucket to the new one without renaming any files, and then update these variables.
+
+#### Local disk
+
+```
+ACTIVE_STORAGE_SERVICE=local
+```
+
+Files are stored in the `storage` directory of the application (`/app/storage` in the Docker image). This needs no storage server, and suits installations that run on a single server.
+
+1. Mount a persistent volume at this path. Without one, uploaded files are lost whenever the container is replaced.
+2. The web and worker processes must share this volume, since both read and write uploaded files.
+3. Include the volume in your backups.
 
 ### Google reCAPTCHA
 
@@ -151,6 +193,8 @@ PORT=3000
 ## Optional
 
 ### Setting up AWS CloudFront as a CDN for Private AWS Bucket
+
+This applies only when files are stored on AWS S3 (`ACTIVE_STORAGE_SERVICE=amazon`).
 
 This section will guide you through the process of setting up AWS CloudFront to serve assets from a private AWS bucket.
 

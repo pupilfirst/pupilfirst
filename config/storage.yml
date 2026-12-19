@@ -8,7 +8,7 @@ local:
 
 # AWS S3, or any S3-compatible server (MinIO, Garage, SeaweedFS, Ceph, DigitalOcean Spaces, Wasabi...)
 # when AWS_ENDPOINT is set. Other values come from the AWS_* environment variables (see config/settings.yml).
-amazon:
+s3: &s3
   service: S3
   access_key_id: <%= Settings.aws.access_key_id %>
   secret_access_key: <%= Settings.aws.secret_access_key %>
@@ -18,6 +18,10 @@ amazon:
   endpoint: <%= ENV["AWS_ENDPOINT"] %>
   force_path_style: <%= ENV.fetch("AWS_FORCE_PATH_STYLE", "true") %>
 <% end %>
+
+# Legacy alias kept for backwards compatibility with unmigrated
+# active_storage_blobs.service_name rows and rollbacks.
+amazon: *s3
 
 # Remember not to checkin your GCS keyfile to a repository
 # google:
@@ -36,4 +40,4 @@ amazon:
 # mirror:
 #   service: Mirror
 #   primary: local
-#   mirrors: [ amazon, google, microsoft ]
+#   mirrors: [ s3, google, microsoft ]

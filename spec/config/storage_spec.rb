@@ -13,8 +13,21 @@ describe "File storage configuration" do
         Rails.root.join("config/storage.yml")
       ).deep_symbolize_keys
 
-    ActiveStorage::Service.configure(:amazon, configurations)
+    ActiveStorage::Service.configure(:s3, configurations)
   end
+
+  it "keeps the legacy amazon service name as an identical alias of s3" do
+    stub_const("ENV", ENV.to_h.except("AWS_ENDPOINT", "AWS_FORCE_PATH_STYLE"))
+
+    configurations =
+      ActiveSupport::ConfigurationFile.parse(
+        Rails.root.join("config/storage.yml")
+      ).deep_symbolize_keys
+
+    expect(configurations[:amazon]).to eq(configurations[:s3])
+    expect(configurations[:s3][:service]).to eq("S3")
+  end
+
 
   def download_url(service)
     service.url(

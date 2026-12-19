@@ -1,5 +1,6 @@
 require "active_support/core_ext/integer/time"
 require_relative "../../lib/mail_delivery_configuration"
+require_relative "../../lib/active_storage_service_configuration"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -53,10 +54,10 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
   # Uploaded files go to the service named by ACTIVE_STORAGE_SERVICE (see
-  # config/storage.yml). Defaults to Amazon S3 so that existing deployments
-  # need no change.
-  config.active_storage.service =
-    (ENV["ACTIVE_STORAGE_SERVICE"].presence || "amazon").to_sym
+  # config/storage.yml). Defaults to S3 so that existing deployments need no
+  # change. ACTIVE_STORAGE_SERVICE=amazon is mapped to :s3 with a deprecation
+  # warning for backwards compatibility.
+  config.active_storage.service = ActiveStorageServiceConfiguration.resolve
 
   # Mount Action Cable outside main process or domain.
   # config.action_cable.mount_path = nil

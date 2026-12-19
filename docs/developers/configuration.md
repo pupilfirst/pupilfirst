@@ -83,10 +83,10 @@ Bounce and spam complaint reporting depends on the email provider. The existing 
 Uploaded files are stored on AWS S3 by default. You can also use any S3-compatible server, or the local disk of your server.
 
 ```
-ACTIVE_STORAGE_SERVICE=amazon
+ACTIVE_STORAGE_SERVICE=s3
 ```
 
-The accepted values are `amazon` (default), which is used for both AWS S3 and S3-compatible servers, and `local`.
+The accepted values are `s3` (default), which is used for both AWS S3 and S3-compatible servers, and `local`. Setting `ACTIVE_STORAGE_SERVICE=amazon` is deprecated and mapped to `s3`.
 
 #### AWS S3
 
@@ -194,7 +194,7 @@ PORT=3000
 
 ### Setting up AWS CloudFront as a CDN for Private AWS Bucket
 
-This applies only when files are stored on AWS S3 (`ACTIVE_STORAGE_SERVICE=amazon`).
+This applies only when files are stored on AWS S3 (`ACTIVE_STORAGE_SERVICE=s3`).
 
 This section will guide you through the process of setting up AWS CloudFront to serve assets from a private AWS bucket.
 

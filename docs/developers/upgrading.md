@@ -18,6 +18,10 @@ on our Github repo.
 
 Your current version can be found in the Docker image tag, or in `env.PF_VERSION` in the `.github/workflows/ci.yml` file.
 
+### 2024.3
+
+The Active Storage service name used for S3 (and S3-compatible) storage has been renamed from `amazon` to `s3`. A migration updates `active_storage_blobs.service_name` from `amazon` to `s3` in place; no files are copied between buckets. You may want to set `ENABLE_MAINTENANCE_MODE=true` while migrations run. `ACTIVE_STORAGE_SERVICE=amazon` is deprecated and mapped to `s3`; prefer `ACTIVE_STORAGE_SERVICE=s3` (or leave it unset to use the new default).
+
 ### 2024.2
 
 The previous Discord configuration only required two fields: `server_id` and `bot_token`. The configuration now requires the `bot_user_id` in addition to `server_id` and `bot_token`; [related documentation](https://docs.pupilfirst.com/users/discord_integration) has been updated.

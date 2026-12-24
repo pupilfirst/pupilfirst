@@ -11,9 +11,6 @@ Pupilfirst LMS is configured by setting environment variables. The following lis
 ### Basic configuration
 
 ```bash
-# Set to your web application's Fully Qualified Domain Name (FQDN).
-ASSET_HOST=https://fully-qualified.domain-name.com
-
 # URL to PostgreSQL database.
 DATABASE_URL=postgresql://username:password@host:port/database?sslmode=require
 
@@ -162,7 +159,7 @@ VAPID_PUBLIC_KEY
 VAPID_PRIVATE_KEY
 ```
 
-To enable push notifications you will have to set mandatory environment variable `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+To enable push notifications you will have to set mandatory environment variable `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. The VAPID contact defaults to `mailto:` followed by `DEFAULT_SENDER_EMAIL_ADDRESS`. If that address is not monitored, set `VAPID_SUBJECT` to a valid contact URI, for example `mailto:admin@example.org`.
 
 You can generate the keys by running the following commands on a Rails console:
 
@@ -191,6 +188,16 @@ PORT=3000
 ```
 
 ## Optional
+
+### Compiled asset host
+
+By default, compiled images, JavaScript and CSS are served from the LMS itself. Keep `RAILS_SERVE_STATIC_FILES=true` unless a reverse proxy serves the application's public directory.
+
+To use a separate CDN, set `ASSET_HOST=https://assets.example.org` both when precompiling assets and at runtime. For Docker builds, pass `--build-arg ASSET_HOST=https://assets.example.org`. Use the same value at runtime and serve the matching compiled files from that host. Rebuild the image when changing or removing the asset host; Vite embeds asset URLs at build time.
+
+### Unknown domains
+
+In multi-tenant mode (`MULTITENANCY=on`), requests for unregistered domains return HTTP 404. Set `UNKNOWN_HOST_REDIRECT_URL` to an optional absolute HTTP(S) URL if you prefer to redirect unknown domains to a landing page. The LMS appends the original host as the `redirect_from` query parameter.
 
 ### Setting up AWS CloudFront as a CDN for Private AWS Bucket
 
@@ -286,7 +293,7 @@ ROLLBAR_SERVER_TOKEN
 1. Set `ROLLBAR_SERVER_TOKEN` with your project's `post_server_item` access token.
 2. Set `ROLLBAR_CLIENT_TOKEN` with your project's `post_client_item` access token.
 
-You can find both of these tokens by going to your project's **Settings** > **Project Access Tokens**.
+You can find both of these tokens by going to your project's **Settings** > **Project Access Tokens**. When `ROLLBAR_CLIENT_TOKEN` is unset, the browser does not load Rollbar and logs messages to the browser console instead.
 
 ### Performance and error monitoring with New Relic
 

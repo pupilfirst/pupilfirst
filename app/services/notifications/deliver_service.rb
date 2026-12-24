@@ -30,8 +30,14 @@ module Notifications
     private
 
     def vapid_keys
+      subject = ENV["VAPID_SUBJECT"].presence
+      if subject.blank? && Settings.default_sender_email_address.present?
+        subject = "mailto:#{Settings.default_sender_email_address}"
+      end
+      raise ArgumentError, "Set VAPID_SUBJECT or DEFAULT_SENDER_EMAIL_ADDRESS" if subject.blank?
+
       {
-        subject: "mailto:support@pupilfirst.org",
+        subject: subject,
         public_key: Settings.vapid_public_key,
         private_key: Settings.vapid_private_key
       }

@@ -36,6 +36,16 @@
       captureUnhandledRejections: "<%= ENV['ROLLBAR_CAPTURE_UNHANDLED_REJECTIONS'] %>",
       }
       }
+      <% if ENV['ROLLBAR_CLIENT_TOKEN'].blank? %>
+        // Keep existing client-side logging calls working without Rollbar.
+        window.Rollbar = {
+          critical: (...args) => console.error(...args),
+          error: (...args) => console.error(...args),
+          warning: (...args) => console.warn(...args),
+          info: (...args) => console.info(...args),
+          debug: (...args) => console.debug(...args)
+        };
+      <% end %>
       // Prevent Prism from automatically highlighting all code elements on the page.
       window.Prism = window.Prism || {};
       Prism.manual = true;
@@ -83,6 +93,6 @@
           </section>
         <% end %>
         <!-- Initialize Rollbar only at the very end. -->
-        <%= vite_javascript_tag 'rollbar', nonce: true %>
+        <%= vite_javascript_tag 'rollbar', nonce: true if ENV['ROLLBAR_CLIENT_TOKEN'].present? %>
       </body>
     </html>

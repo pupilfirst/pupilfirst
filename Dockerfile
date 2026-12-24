@@ -46,6 +46,9 @@ RUN bundle exec i18n export
 # Compile ReScript files to JS.
 RUN yarn run re:build
 
+# An optional asset host must be available when Vite compiles asset URLs.
+ARG ASSET_HOST
+
 # Run Rails' asset  precompilation step.
 RUN bundle exec rails assets:precompile
 

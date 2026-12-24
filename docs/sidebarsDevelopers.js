@@ -19,6 +19,7 @@ module.exports = {
       "configuration",
       "docker",
       "upgrading",
+      "data_export_import",
     ],
   },
 };

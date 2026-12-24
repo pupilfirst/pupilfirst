@@ -1,4 +1,6 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/mail_delivery_configuration"
+require_relative "../../lib/active_storage_service_configuration"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -44,15 +46,18 @@ Rails.application.configure do
   # Do not fall back to assets pipeline if a precompiled asset is missed.
   config.assets.compile = false
 
-  # Enable serving of images, stylesheets, and JavaScripts from an asset server.
-  config.asset_host = (ENV["ASSET_HOST"] || "https://assets.pupilfirst.com")
+  # Serve compiled assets from the application unless an asset host is configured.
+  config.asset_host = ENV["ASSET_HOST"].presence
 
   # Specifies the header that your server uses for sending files.
   # config.action_dispatch.x_sendfile_header = "X-Sendfile" # for Apache
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
-  # In production, store uploaded files on Amazon S3.
-  config.active_storage.service = :amazon
+  # Uploaded files go to the service named by ACTIVE_STORAGE_SERVICE (see
+  # config/storage.yml). Defaults to S3 so that existing deployments need no
+  # change. ACTIVE_STORAGE_SERVICE=amazon is mapped to :s3 with a deprecation
+  # warning for backwards compatibility.
+  config.active_storage.service = ActiveStorageServiceConfiguration.resolve
 
   # Mount Action Cable outside main process or domain.
   # config.action_cable.mount_path = nil
@@ -134,11 +139,8 @@ Rails.application.configure do
   # Do not display runtime information in production.
   config.middleware.delete(Rack::Runtime)
 
-  # Postmark
-  config.action_mailer.delivery_method = :postmark
-  config.action_mailer.postmark_settings = {
-    api_token: ENV["POSTMARK_API_TOKEN"]
-  }
+  # Rails Action Mailer can send through Postmark or a standard SMTP relay.
+  MailDeliveryConfiguration.apply!(config.action_mailer)
 
   # Add the rack-cors middleware to serve CORS header for static assets
   config.middleware.insert_before 0, Rack::Cors do

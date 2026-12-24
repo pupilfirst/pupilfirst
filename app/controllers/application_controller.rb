@@ -42,12 +42,18 @@ class ApplicationController < ActionController::Base
     flash.now[:error] = I18n.t("shared.invalid_authenticity_token_error")
   end
 
-  # Redirect all requests from unknown domains to service homepage.
+  # An unknown domain has no school, so do not render a school-specific layout.
   rescue_from RequestFromUnknownDomain do
-    redirect_to(
-      "https://lms.pupilfirst.org?redirect_from=#{current_host}",
-      allow_other_host: true
-    )
+    uri = URI.parse(ENV["UNKNOWN_HOST_REDIRECT_URL"].to_s)
+
+    if uri.is_a?(URI::HTTP) && uri.host.present?
+      uri.query = [uri.query, { redirect_from: current_host }.to_query].compact_blank.join("&")
+      redirect_to uri.to_s, allow_other_host: true
+    else
+      render plain: "Not Found", status: :not_found
+    end
+  rescue URI::InvalidURIError
+    render plain: "Not Found", status: :not_found
   end
 
   def raise_not_found

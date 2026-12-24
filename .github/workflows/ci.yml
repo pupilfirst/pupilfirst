@@ -2,11 +2,11 @@ name: Continuous Integration
 
 on:
   push:
-    branches: [master]
+    branches: [master, DPG-req]
     paths-ignore:
       - "docs/**"
   pull_request:
-    branches: [master]
+    branches: [master, DPG-req]
     paths-ignore:
       - "docs/**"
   workflow_dispatch:
@@ -17,7 +17,8 @@ env:
   YARN_CHECKSUM_BEHAVIOR: ignore
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     if: "!contains(github.event.head_commit.message, 'skip ci')"
 
     services:
@@ -57,11 +58,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libvips
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
       - name: Use Ruby 3.2
         uses: ruby/setup-ruby@v1
       - name: Set branch name & commit SHA in env
-        uses: actions/github-script@v3
+        uses: actions/github-script@v7
         with:
           script: |
             console.log(`Event: ${context.eventName}`);
@@ -79,7 +80,7 @@ jobs:
             console.log(`Setting GIT_COMMIT_SHA=${context.sha}`);
             core.exportVariable("GIT_COMMIT_SHA", context.sha);
       - name: Restore Bundle
-        uses: actions/cache@master
+        uses: actions/cache@v4
         with:
           path: vendor/bundle
           key: ${{ runner.os }}-gems-${{ hashFiles('**/Gemfile.lock') }}
@@ -95,7 +96,7 @@ jobs:
         run: |
           bundle exec rake db:schema:load
       - name: Restore Lerna
-        uses: actions/cache@master
+        uses: actions/cache@v4
         with:
           path: |
             node_modules
@@ -118,7 +119,7 @@ jobs:
       - name: Specs (On non-master branches)
         if: env.GIT_BRANCH != 'master'
         run: bundle exec rspec -fd
-      - uses: actions/upload-artifact@v3
+      - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: Logs
@@ -130,10 +131,10 @@ jobs:
     environment: Production
     name: Build & Push to Dockerhub
     if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Github Short SHA
         run: echo "SHORT_SHA=`echo ${GITHUB_SHA} | cut -c1-8`" >> $GITHUB_ENV
@@ -160,7 +161,7 @@ jobs:
     needs: dockerhub-master
     name: DigitalOcean App Platform deployment
     if: github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
     steps:

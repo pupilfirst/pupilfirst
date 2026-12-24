@@ -11,10 +11,10 @@ jobs:
   dockerhub-master:
     environment: Production
     name: Build & Push to Dockerhub
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Github Short SHA
         run: echo "SHORT_SHA=`echo ${GITHUB_SHA} | cut -c1-8`" >> $GITHUB_ENV
@@ -40,7 +40,7 @@ jobs:
   deploy_to_digital_ocean:
     needs: dockerhub-master
     name: DigitalOcean App Platform deployment
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
     steps:

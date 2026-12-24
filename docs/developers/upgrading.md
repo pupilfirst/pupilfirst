@@ -18,6 +18,12 @@ on our Github repo.
 
 Your current version can be found in the Docker image tag, or in `env.PF_VERSION` in the `.github/workflows/ci.yml` file.
 
+### 2024.3
+
+Compiled assets now default to the LMS origin instead of Pupilfirst's CDN. Remove any old `ASSET_HOST` setting and rebuild the Docker image, or configure your own CDN at build time and runtime. Unknown domains in multi-tenant mode now return 404 unless `UNKNOWN_HOST_REDIRECT_URL` is configured. Web push uses the configured default sender as its VAPID contact unless `VAPID_SUBJECT` is explicitly set.
+
+The Active Storage service name used for S3 (and S3-compatible) storage has been renamed from `amazon` to `s3`. A migration updates `active_storage_blobs.service_name` from `amazon` to `s3` in place; no files are copied between buckets. You may want to set `ENABLE_MAINTENANCE_MODE=true` while migrations run. `ACTIVE_STORAGE_SERVICE=amazon` is deprecated and mapped to `s3`; prefer `ACTIVE_STORAGE_SERVICE=s3` (or leave it unset to use the new default).
+
 ### 2024.2
 
 The previous Discord configuration only required two fields: `server_id` and `bot_token`. The configuration now requires the `bot_user_id` in addition to `server_id` and `bot_token`; [related documentation](https://docs.pupilfirst.com/users/discord_integration) has been updated.

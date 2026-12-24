@@ -124,23 +124,36 @@ end
 Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument("--window-size=1920,1080")
+  # Chrome 135+ headless uses a virtual 800x600 screen by default
+  # (Chromium #423334494). Without this, window.maximize shrinks the
+  # viewport and hides Tailwind `lg:` controls in system specs.
+  options.add_argument("--screen-info={0,0 1920x1080}")
   options.add_argument("use-fake-ui-for-media-stream")
   options.add_argument("use-fake-device-for-media-stream")
   options.add_argument("--headless=old")
 
-  Capybara::Selenium::Driver.new app, browser: :chrome, options: options
+  # Bound chromedriver HTTP reads so a stuck modal/reset cannot hang CI.
+  Capybara::Selenium::Driver.new app,
+                                 browser: :chrome,
+                                 options: options,
+                                 timeout: 60
 end
 
 Capybara.register_driver :headless_chrome_codespaces do |app|
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument("--window-size=1920,1080")
+  # Same Chrome 135+ headless virtual-screen workaround as :headless_chrome.
+  options.add_argument("--screen-info={0,0 1920x1080}")
   options.add_argument("--no-sandbox")
   options.add_argument("--disable-dev-shm-usage")
   options.add_argument("use-fake-ui-for-media-stream")
   options.add_argument("use-fake-device-for-media-stream")
   options.add_argument("--headless=new")
 
-  Capybara::Selenium::Driver.new app, browser: :chrome, options: options
+  Capybara::Selenium::Driver.new app,
+                                 browser: :chrome,
+                                 options: options,
+                                 timeout: 60
 end
 
 Capybara.register_driver :firefox do |app|

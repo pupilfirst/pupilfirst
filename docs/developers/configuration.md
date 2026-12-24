@@ -11,9 +11,6 @@ Pupilfirst LMS is configured by setting environment variables. The following lis
 ### Basic configuration
 
 ```bash
-# Set to your web application's Fully Qualified Domain Name (FQDN).
-ASSET_HOST=https://fully-qualified.domain-name.com
-
 # URL to PostgreSQL database.
 DATABASE_URL=postgresql://username:password@host:port/database?sslmode=require
 
@@ -32,6 +29,8 @@ SECRET_KEY_BASE=generate_using_rails_secret
 ```
 
 ### Sending emails with Postmark
+
+Pupilfirst uses Postmark by default. To use an SMTP server instead, see [Sending emails with SMTP](#sending-emails-with-smtp).
 
 ```
 POSTMARK_API_TOKEN
@@ -52,7 +51,41 @@ You can configure Pupilfirst to block sending of emails to user addresses that a
 3. The _Bounce_ and _Spam Complaint_ options should be the events that are selected - there is no need to include the message content.
 4. Add some _Basic auth credentials_, and use those values to configure the `POSTMARK_HOOK_ID` and `POSTMARK_HOOK_SECRET` environment variables on Heroku.
 
-### File storage using AWS
+### Sending emails with SMTP
+
+To use an SMTP server instead of Postmark, configure the following environment variables. This example uses a server that requires authentication:
+
+```bash
+MAIL_DELIVERY_METHOD=smtp
+SMTP_ADDRESS=mail.example.org
+SMTP_PORT=587
+SMTP_DOMAIN=lms.example.org
+SMTP_USERNAME=mailer@example.org
+SMTP_PASSWORD=your_smtp_password
+SMTP_AUTHENTICATION=plain
+```
+
+Replace the example values with your SMTP server's details. `SMTP_ADDRESS` is the SMTP server's hostname. Set `SMTP_DOMAIN` to your LMS hostname (for example, `lms.example.org`), which Pupilfirst uses to identify itself to the SMTP server.
+
+Port 587 requires STARTTLS. For servers using implicit TLS, set `SMTP_PORT=465`. Other ports also require STARTTLS.
+
+`SMTP_PORT` defaults to `587`, and `SMTP_AUTHENTICATION` defaults to `plain`. If your SMTP server does not require authentication, you can omit `SMTP_USERNAME` and `SMTP_PASSWORD`. Otherwise, set both. The `login` and `cram_md5` authentication methods are also supported.
+
+Make sure the SMTP server allows email from your configured sender address (`DEFAULT_SENDER_EMAIL_ADDRESS`), and test sending a sign-in email to an address outside your own domain.
+
+Bounce and spam complaint reporting depends on the email provider. The existing webhook only handles events from Postmark.
+
+### File storage
+
+Uploaded files are stored on AWS S3 by default. You can also use any S3-compatible server, or the local disk of your server.
+
+```
+ACTIVE_STORAGE_SERVICE=s3
+```
+
+The accepted values are `s3` (default), which is used for both AWS S3 and S3-compatible servers, and `local`. Setting `ACTIVE_STORAGE_SERVICE=amazon` is deprecated and mapped to `s3`.
+
+#### AWS S3
 
 ```
 AWS_ACCESS_KEY_ID=access_key_id_from_aws
@@ -68,6 +101,38 @@ The following process is overly simplified, but is what you'll broadly need to d
 1. Create a new S3 bucket to store uploaded files.
 2. Set up an IAM user with read & write permissions on the bucket.
 3. Configure Pupilfirst to use the newly created bucket using the correct credentials. Refer `AWS_*` keys in `example.env`.
+
+#### S3-compatible storage
+
+To use a server that speaks the S3 API instead of AWS, such as [MinIO](https://min.io), [Garage](https://garagehq.deuxfleurs.fr), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Ceph](https://ceph.io), DigitalOcean Spaces or Wasabi, set the same four variables with the values from your server, and add its URL:
+
+```
+AWS_ACCESS_KEY_ID=your_access_key_id
+AWS_SECRET_ACCESS_KEY=your_secret_access_key
+AWS_REGION=us-east-1
+AWS_BUCKET=your_bucket_name
+AWS_ENDPOINT=https://storage.example.org
+AWS_FORCE_PATH_STYLE=true
+```
+
+1. Create a private bucket, and an access key with read & write permissions on it. The bucket does not need a public-read policy or CORS rules.
+2. Set `AWS_ENDPOINT` to the URL of the server. This URL must be reachable both from the LMS and from your users' browsers, because users are redirected to short-lived signed URLs on this server to download files.
+3. Set `AWS_REGION` to the region that your server is configured with; many self-hosted servers use `us-east-1`.
+4. `AWS_FORCE_PATH_STYLE` defaults to `true` when `AWS_ENDPOINT` is set. This requests files as `storage.example.org/bucket/file`, which is what most self-hosted servers expect. Set it to `false` if your provider requires the `bucket.storage.example.org/file` style.
+
+The `CLOUDFRONT_*` variables should be left unset with this option. If you are moving an existing installation from AWS S3, copy the contents of the bucket to the new one without renaming any files, and then update these variables.
+
+#### Local disk
+
+```
+ACTIVE_STORAGE_SERVICE=local
+```
+
+Files are stored in the `storage` directory of the application (`/app/storage` in the Docker image). This needs no storage server, and suits installations that run on a single server.
+
+1. Mount a persistent volume at this path. Without one, uploaded files are lost whenever the container is replaced.
+2. The web and worker processes must share this volume, since both read and write uploaded files.
+3. Include the volume in your backups.
 
 ### Google reCAPTCHA
 
@@ -94,7 +159,7 @@ VAPID_PUBLIC_KEY
 VAPID_PRIVATE_KEY
 ```
 
-To enable push notifications you will have to set mandatory environment variable `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+To enable push notifications you will have to set mandatory environment variable `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. The VAPID contact defaults to `mailto:` followed by `DEFAULT_SENDER_EMAIL_ADDRESS`. If that address is not monitored, set `VAPID_SUBJECT` to a valid contact URI, for example `mailto:admin@example.org`.
 
 You can generate the keys by running the following commands on a Rails console:
 
@@ -124,7 +189,19 @@ PORT=3000
 
 ## Optional
 
+### Compiled asset host
+
+By default, compiled images, JavaScript and CSS are served from the LMS itself. Keep `RAILS_SERVE_STATIC_FILES=true` unless a reverse proxy serves the application's public directory.
+
+To use a separate CDN, set `ASSET_HOST=https://assets.example.org` both when precompiling assets and at runtime. For Docker builds, pass `--build-arg ASSET_HOST=https://assets.example.org`. Use the same value at runtime and serve the matching compiled files from that host. Rebuild the image when changing or removing the asset host; Vite embeds asset URLs at build time.
+
+### Unknown domains
+
+In multi-tenant mode (`MULTITENANCY=on`), requests for unregistered domains return HTTP 404. Set `UNKNOWN_HOST_REDIRECT_URL` to an optional absolute HTTP(S) URL if you prefer to redirect unknown domains to a landing page. The LMS appends the original host as the `redirect_from` query parameter.
+
 ### Setting up AWS CloudFront as a CDN for Private AWS Bucket
+
+This applies only when files are stored on AWS S3 (`ACTIVE_STORAGE_SERVICE=s3`).
 
 This section will guide you through the process of setting up AWS CloudFront to serve assets from a private AWS bucket.
 
@@ -216,7 +293,7 @@ ROLLBAR_SERVER_TOKEN
 1. Set `ROLLBAR_SERVER_TOKEN` with your project's `post_server_item` access token.
 2. Set `ROLLBAR_CLIENT_TOKEN` with your project's `post_client_item` access token.
 
-You can find both of these tokens by going to your project's **Settings** > **Project Access Tokens**.
+You can find both of these tokens by going to your project's **Settings** > **Project Access Tokens**. When `ROLLBAR_CLIENT_TOKEN` is unset, the browser does not load Rollbar and logs messages to the browser console instead.
 
 ### Performance and error monitoring with New Relic
 
